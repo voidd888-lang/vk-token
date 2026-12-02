@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Получить токен</title>
+  <style>
+    body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; padding: 20px; background: #fff; color: #111; }
+    #app { max-width: 560px; margin: 0 auto; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    p { color: #555; font-size: 14px; }
+    #token { width: 100%; min-height: 96px; font-size: 12px; word-break: break-all; border: 1px solid #ccc; border-radius: 8px; padding: 10px; box-sizing: border-box; margin: 12px 0; white-space: pre-wrap; }
+    button { background: #0077ff; color: #fff; border: 0; border-radius: 8px; padding: 12px 18px; font-size: 15px; cursor: pointer; }
+    button:disabled { background: #9bb; }
+    .err { color: #c00; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h1>Токен VK</h1>
+    <p>Ждём ответ VK… Если появится окно разрешения — нажми «Разрешить».</p>
+    <textarea id="token" readonly placeholder="Здесь появится токен"></textarea>
+    <button id="copy" disabled>Скопировать</button>
+    <div id="status" class="err"></div>
+  </div>
+
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+  <script>
+    var APP_ID = 54937995;
+    var scope = 'wall,stats,video,groups,offline';
+
+    var tokenBox = document.getElementById('token');
+    var copyBtn = document.getElementById('copy');
+    var statusEl = document.getElementById('status');
+
+    function show(text, isError) {
+      tokenBox.value = text || '';
+      statusEl.textContent = isError ? String(text) : '';
+      copyBtn.disabled = !text;
+    }
+
+    function request() {
+      show('', false);
+      vkBridge.send('VKWebAppGetAuthToken', { app_id: APP_ID, scope: scope })
+        .then(function (data) {
+          if (data && data.access_token) {
+            show(data.access_token, false);
+            statusEl.textContent = 'Токен получен. Скопируй и пришли его.';
+            statusEl.className = '';
+          } else {
+            show('Пустой ответ: ' + JSON.stringify(data), true);
+          }
+        })
+        .catch(function (err) {
+          var msg = (err && (err.error_data && err.error_data.error_reason || err.error_msg)) || JSON.stringify(err);
+          show('Ошибка: ' + msg, true);
+        });
+    }
+
+    copyBtn.addEventListener('click', function () {
+      tokenBox.select();
+      document.execCommand('copy');
+      statusEl.textContent = 'Скопировано.';
+      statusEl.className = '';
+    });
+
+    request();
+  </script>
+</body>
+</html>
